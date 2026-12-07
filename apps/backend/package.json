@@ -19,7 +19,8 @@
     "test:security": "tsx tests/security.integration.ts",
     "test:registry": "tsx tests/registry.integration.ts",
     "test:appointments": "tsx tests/appointments.integration.ts",
-    "test:encounters": "tsx tests/encounters.integration.ts"
+    "test:encounters": "tsx tests/encounters.integration.ts",
+    "test:lab-billing": "tsx tests/lab-billing.integration.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
