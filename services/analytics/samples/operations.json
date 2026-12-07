@@ -1,0 +1,7 @@
+{
+  "booked": 1, "checked_in": 0, "in_progress": 0, "completed": 2,
+  "cancelled": 0, "no_show": 1, "scheduled_seconds": 21600,
+  "reserved_seconds": 5400, "wait_samples": 2, "wait_seconds": 1800,
+  "lab_orders": 3, "lab_samples": 2, "lab_seconds": 10800,
+  "registered_patients": 5, "new_patients": 2, "served_patients": 2
+}

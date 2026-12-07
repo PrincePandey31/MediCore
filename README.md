@@ -75,3 +75,5 @@ See [Phase 7 lab and billing APIs](docs/assessments/phase-07.md) and [lab and bi
 See [Phase 8 frontend guide](docs/assessments/phase-08.md) and [frontend architecture](docs/architecture/frontend.md). Run `npm run test -w "@medicore/web"` for frontend unit/component tests. Browser tests are documented in the assessment guide.
 
 See [Phase 9 clinical processing guide](docs/assessments/phase-09.md) and [processing architecture](docs/architecture/clinical-processing.md). From the root run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase09\test-processing.ps1` for offline Python tests, sample reports and a synthetic benchmark. No database or server is needed for this check.
+
+See [Phase 10 operational analytics](docs/assessments/phase-10.md). Run `scripts/phase10/setup-env.ps1` with PowerShell, then start FastAPI using `scripts/phase10/start-analytics.ps1` instead of the original uvicorn command. The administrator workspace includes Analytics. Reports use UTC date ranges and synthetic aggregate data only.

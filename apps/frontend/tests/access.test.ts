@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { amountMinor, canOpen, localInstant, roles, tabs } from "../src/lib/access";
 describe("Workspace navigation",()=>{
+  it("limits operational analytics to administrators",()=>expect(roles.filter(r=>canOpen(r,"Analytics"))).toEqual(["ADMIN"]));
   it("defines a workspace for each role",()=>expect(roles.every(r=>tabs(r).length>0)).toBe(true));
   it("keeps clinical records out of administrative navigation",()=>{expect(canOpen("ADMIN","Encounters")).toBe(false);expect(canOpen("RECEPTIONIST","My records")).toBe(false);});
   it("limits nurse access to supported directories",()=>expect(tabs("NURSE")).toEqual(["Providers","Departments"]));
