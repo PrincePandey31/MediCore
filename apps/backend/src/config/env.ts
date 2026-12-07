@@ -1,0 +1,21 @@
+import { z } from "zod";
+
+const envSchema = z.object({
+  HOST: z.string().min(1).default("127.0.0.1"),
+  PORT: z.coerce.number().int().min(1).max(65535).default(5100),
+  WEB_ORIGIN: z.string().url().refine((value) => {
+    try { const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && url.origin === value; }
+    catch { return false; }
+  }, "WEB_ORIGIN must be an HTTP origin without a trailing slash").default("http://localhost:3100"),
+});
+
+export type AppConfig = z.infer<typeof envSchema>;
+
+export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const result = envSchema.safeParse(env);
+  if (!result.success) {
+    const fields = result.error.issues.map((issue) => issue.path.join(".")).join(", ");
+    throw new Error(`Invalid environment configuration: ${fields}`);
+  }
+  return result.data;
+}
