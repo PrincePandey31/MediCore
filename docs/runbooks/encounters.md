@@ -1,0 +1,9 @@
+# Encounter troubleshooting
+
+- Prisma EPERM: stop the local API and Prisma Studio, then regenerate the client. Do not delete database volumes or reset migrations. If a process holds the DLL, stop only the relevant process.
+- Migration failure: check the failed migration and existing in-progress appointments. The new indexes cannot be applied if a doctor or patient has multiple active appointments. Inspect grouped counts using `SELECT "providerId", count(*) FROM "Appointment" WHERE status = 'IN_PROGRESS' GROUP BY "providerId" HAVING count(*) > 1;` and repeat using patientId. Do not automatically rewrite clinical states. The migration is transactional. Resolve synthetic inconsistencies and use Prisma migration recovery only after reviewing what actually applied.
+- 404 for a doctor: check that the appointment belongs to the doctor, its status is CHECKED_IN or IN_PROGRESS, and CARE consent is GRANTED for that patient and doctor. Patient ownership is based on the authenticated account, not a supplied patient ID. Never bypass consent to fix a demo.
+- 409 on start: check for another in-progress appointment for the patient or doctor. The attempt must not leave an orphan encounter. A doctor must close the previous encounter under valid consent before starting another one. Revoked consent can block closure; an administrative recovery workflow is not provided in this educational phase.
+- 409 on notes: re-fetch the encounter and use the latest version. Review the other edit instead of overwriting blindly.
+- 409 on medication: check expectedStatus and the current order status. Terminal states cannot be reopened. Reusing a creation ID with altered fields is not a new request.
+- Test suite: check Docker, ensure port 55472 is free, and confirm the test database URL. Run one isolated suite at a time. Never point integration scripts at development or production data.

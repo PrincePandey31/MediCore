@@ -1,0 +1,11 @@
+import { z } from "zod";
+import { id, pageFields } from "../registry/validation.js";
+const text = (max: number) => z.string().trim().min(1).max(max);
+const version = z.number().int().min(0).max(2147483646);
+export const notesInput = z.object({ notes: text(10000), expectedVersion: version }).strict();
+export const diagnosisInput = z.object({ diagnosisId: id, code: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9][A-Za-z0-9.\-]*$/), description: text(500) }).strict();
+export const medicationInput = z.object({ orderId: id, medication: text(120), dose: text(80), route: text(80), frequency: text(120) }).strict();
+export const orderStatus = z.enum(["ORDERED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]);
+export const orderChange = z.object({ expectedStatus: orderStatus, status: orderStatus }).strict();
+export const clinicalPage = z.object({ page: pageFields.page, limit: pageFields.limit }).strict();
+export const emptyInput = z.object({}).strict();
