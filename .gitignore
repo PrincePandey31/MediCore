@@ -15,3 +15,43 @@ __pycache__/
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Node.js
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Python
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Logs
+*.log
+logs/
+
+# Testing
+playwright-report/
+test-results/
+
+# Local files
+.DS_Store
+Thumbs.db
+*.backup
+*.bak
+
+# Private keys
+*.pem
+*.key
+
