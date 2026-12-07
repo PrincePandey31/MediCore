@@ -21,7 +21,11 @@
     "test:appointments": "tsx tests/appointments.integration.ts",
     "test:encounters": "tsx tests/encounters.integration.ts",
     "test:lab-billing": "tsx tests/lab-billing.integration.ts",
-    "test:analytics": "tsx tests/analytics.integration.ts"
+    "test:analytics": "tsx tests/analytics.integration.ts",
+    "worker:dev": "tsx src/modules/integrations/worker.ts",
+    "worker:start": "node dist/modules/integrations/worker.js",
+    "fhir:mock": "tsx src/modules/integrations/mock.ts",
+    "test:integrations": "tsx tests/integrations.integration.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -32,7 +36,8 @@
     "@prisma/client": "~6.19.0",
     "ioredis": "^5.4.0",
     "jsonwebtoken": "^9.0.2",
-    "express-rate-limit": "^7.5.0"
+    "express-rate-limit": "^7.5.0",
+    "bullmq": "^5.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
