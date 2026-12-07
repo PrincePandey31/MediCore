@@ -65,6 +65,7 @@ model User {
   patient Patient?
   staff Staff?
   auditRecords AuditRecord[]
+  sessions AuthSession[]
 }
 
 model Department {
@@ -246,4 +247,24 @@ model AuditRecord {
   @@index([patientId, occurredAt])
   @@index([actorId, occurredAt])
   @@index([requestId])
+}
+
+model AuthSession {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @db.Uuid
+  refreshHash String @unique
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  usedTokens UsedRefreshToken[]
+  @@index([userId, expiresAt])
+}
+
+model UsedRefreshToken {
+  hash String @id
+  sessionId String @db.Uuid
+  usedAt DateTime @default(now()) @db.Timestamptz(3)
+  session AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  @@index([sessionId])
 }

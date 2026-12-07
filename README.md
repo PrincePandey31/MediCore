@@ -4,7 +4,7 @@ MediCore is a hospital operations platform built for an educational assessment. 
 
 ## Current scope
 
-Phase 2 adds PostgreSQL, Redis, the clinical schema and synthetic seed records. The clinical endpoints and authentication are not implemented yet.
+Phase 3 adds local demo authentication, revocable sessions, role and consent-aware clinical summaries and audit metadata. Hospital workflow APIs and frontend role screens are still pending.
 
 ## Local development (Windows)
 
@@ -24,9 +24,11 @@ Start the data services and apply the migration before starting the API:
 
 ```powershell
 docker compose -p medicore-dev -f deploy/compose.dev.yml up -d --wait
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase03\setup-env.ps1
 npm run db:generate -w '@medicore/api'
 npm run db:migrate -w '@medicore/api'
 npm run db:seed -w '@medicore/api'
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase03\seed-auth.ps1
 ```
 
 Start each service in a separate terminal from the repository root:
@@ -59,3 +61,5 @@ cd services/analytics
 The API readiness endpoint checks PostgreSQL and Redis. Run the isolated database suite from the root using `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase02\test-db.ps1`. See [Phase 2 notes](docs/assessments/phase-02.md) and [clinical ER diagram](docs/architecture/clinical-database.md).
 
 See [architecture](docs/architecture/overview.md), [phase 1 notes](docs/assessments/phase-01.md), and [roadmap](docs/roadmap.md). This is not a clinical product or compliance certification.
+
+See [Phase 3 setup and API checks](docs/assessments/phase-03.md) and [clinical security design](docs/architecture/clinical-security.md). Do not publish demo credentials or seed public deployments.
