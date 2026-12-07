@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { registryRoutes } from "./modules/registry/routes.js";
 import { securityRoutes } from "./modules/security/routes.js";
 import express from "express";
 import cors from "cors";
@@ -34,6 +35,7 @@ export function createApp(config: AppConfig, checkReady: () => Promise<boolean> 
   if (prisma) {
     if (!config.JWT_SECRET) throw new Error("JWT_SECRET is required");
     app.use("/api/v1", securityRoutes(prisma, config));
+    app.use("/api/v1", registryRoutes(prisma, config));
   }
   app.use(notFound);
   app.use(errorHandler);

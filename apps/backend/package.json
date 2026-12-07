@@ -16,7 +16,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "test:db": "tsx tests/database.integration.ts",
     "db:seed:auth": "tsx prisma/seed-auth.ts",
-    "test:security": "tsx tests/security.integration.ts"
+    "test:security": "tsx tests/security.integration.ts",
+    "test:registry": "tsx tests/registry.integration.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
