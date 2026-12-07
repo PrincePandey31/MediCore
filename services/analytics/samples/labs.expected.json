@@ -1,0 +1,16 @@
+{
+  "dataset": "labs",
+  "input_rows": 2,
+  "accepted_rows": 2,
+  "rejected_rows": 0,
+  "metrics": {
+    "test_counts": {
+      "DEMO-A": 1,
+      "DEMO-B": 1
+    },
+    "turnaround_samples": 2,
+    "mean_turnaround_minutes": 90.0,
+    "missing_reference_pairs": 1
+  },
+  "rejections": []
+}

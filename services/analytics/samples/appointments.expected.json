@@ -1,0 +1,19 @@
+{
+  "dataset": "appointments",
+  "input_rows": 4,
+  "accepted_rows": 4,
+  "rejected_rows": 0,
+  "metrics": {
+    "status_counts": {
+      "BOOKED": 1,
+      "CHECKED_IN": 0,
+      "IN_PROGRESS": 0,
+      "COMPLETED": 2,
+      "CANCELLED": 0,
+      "NO_SHOW": 1
+    },
+    "wait_time_samples": 2,
+    "mean_wait_minutes": 15.0
+  },
+  "rejections": []
+}
