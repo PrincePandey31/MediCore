@@ -5,8 +5,9 @@ import { readConfig } from "./config/env.js";
 import { createDependencies } from "./config/dependencies.js";
 
 const config = readConfig();
+if (!config.JWT_SECRET) throw new Error("JWT_SECRET is required; run scripts/phase03/setup-env.ps1");
 const dependencies = createDependencies(config);
-const server = createApp(config, dependencies.ready).listen(config.PORT, config.HOST, () => {
+const server = createApp(config, dependencies.ready, dependencies.prisma).listen(config.PORT, config.HOST, () => {
   console.log(JSON.stringify({ level: "info", event: "api_started", port: config.PORT, host: config.HOST }));
 });
 server.on("error", (err: NodeJS.ErrnoException) => {

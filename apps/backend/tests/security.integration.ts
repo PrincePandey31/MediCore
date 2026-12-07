@@ -1,0 +1,77 @@
+import "dotenv/config";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { PrismaClient, type Role } from "@prisma/client";
+import request from "supertest";
+import { createApp } from "../src/app.js";
+import { readConfig } from "../src/config/env.js";
+import { hashPassword } from "../src/modules/security/password.js";
+
+const url = new URL(process.env.DATABASE_URL ?? "invalid:");
+if (url.hostname !== "127.0.0.1" || url.port !== "55472" || url.pathname !== "/medicore_test") throw new Error("Run only against the isolated test database");
+const db = new PrismaClient();
+const origin = "http://localhost:3100";
+const app = createApp(readConfig({ JWT_SECRET: randomBytes(32).toString("hex"), NODE_ENV: "test" }), async () => true, db);
+const api = request(app);
+const password = randomBytes(24).toString("hex");
+const prefix = randomUUID();
+const auth = (token: string) => `Bearer ${token}`;
+function refreshCookie(response: request.Response): string {
+  const raw = response.headers["set-cookie"];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  assert.ok(value && /HttpOnly/i.test(value) && /SameSite=Strict/i.test(value));
+  return value.split(";")[0]!;
+}
+async function run() {
+  const hash = await hashPassword(password);
+  async function user(role: Role, label: string) { return db.user.create({ data: { email: `${prefix}-${label}@medicore.example`, role, passwordHash: hash } }); }
+  const a = await user("PATIENT", "a");
+  const b = await user("PATIENT", "b");
+  const d = await user("DOCTOR", "d");
+  const admin = await user("ADMIN", "admin");
+  const dept = await db.department.create({ data: { name: prefix } });
+  const provider = await db.staff.create({ data: { userId: d.id, departmentId: dept.id, displayName: "Synthetic doctor" } });
+  const makePatient = (userId: string, name: string) => db.patient.create({ data: { userId, medicalRecordNumber: `${prefix}-${name}`, givenName: "Synthetic", familyName: name, birthDate: new Date("1990-01-01") } });
+  const p = await makePatient(a.id, "A");
+  const other = await makePatient(b.id, "B");
+  await db.appointment.create({ data: { patientId: p.id, providerId: provider.id, startsAt: new Date("2030-01-01T10:00:00Z"), endsAt: new Date("2030-01-01T10:30:00Z"), status: "CHECKED_IN" } });
+  for (const patientId of [p.id, other.id]) await db.consent.create({ data: { patientId, providerId: provider.id, scope: "CARE", status: "GRANTED" } });
+  const login = async (email: string) => api.post("/api/v1/auth/login").set("Origin", origin).send({ email, password }).expect(200);
+  await api.post("/api/v1/auth/login").set("Origin", "https://foreign.example").send({ email: a.email, password }).expect(403);
+  await api.post("/api/v1/auth/login").set("Origin", origin).send({ email: a.email, password: "wrong" }).expect(401);
+  await api.post("/api/v1/auth/login").set("Origin", origin).send({ email: "not-an-email", password }).expect(400);
+  const patient = await login(a.email);
+  const doctor = await login(d.email);
+  const administrator = await login(admin.email);
+  const read = (id: string, token: string) => api.get(`/api/v1/patients/${id}/record`).set("Authorization", auth(token));
+  await api.get(`/api/v1/patients/${p.id}/record`).expect(401);
+  await read(p.id, "bad-token").expect(401);
+  await read(p.id, patient.body.accessToken).expect(200);
+  await read(other.id, patient.body.accessToken).expect(404);
+  await read(p.id, doctor.body.accessToken).expect(200);
+  await read(other.id, doctor.body.accessToken).expect(404);
+  await read(p.id, administrator.body.accessToken).expect(404);
+  const change = (id: string, token: string, status: string) => api.put(`/api/v1/patients/${id}/consent`).set("Authorization", auth(token)).send({ providerId: provider.id, scope: "CARE", status });
+  await change(p.id, doctor.body.accessToken, "GRANTED").expect(404);
+  await change(other.id, patient.body.accessToken, "REVOKED").expect(404);
+  await change(p.id, patient.body.accessToken, "bad").expect(400);
+  await change(p.id, patient.body.accessToken, "REVOKED").expect(200);
+  await read(p.id, doctor.body.accessToken).expect(404);
+  await change(p.id, patient.body.accessToken, "GRANTED").expect(200);
+  await read(p.id, doctor.body.accessToken).expect(200);
+  await api.get("/api/v1/audit").set("Authorization", auth(patient.body.accessToken)).expect(403);
+  await api.get("/api/v1/audit?limit=10").set("Authorization", auth(administrator.body.accessToken)).expect(200);
+  assert.ok(await db.auditRecord.count({ where: { actorId: d.id, action: "READ_CLINICAL_RECORD", outcome: "DENIED" } }) >= 2);
+  const cookie = refreshCookie(patient);
+  const refreshed = await api.post("/api/v1/auth/refresh").set("Origin", origin).set("Cookie", cookie).expect(200);
+  assert.notEqual(refreshCookie(refreshed), cookie);
+  await api.post("/api/v1/auth/refresh").set("Origin", origin).set("Cookie", cookie).expect(401);
+  await read(p.id, refreshed.body.accessToken).expect(401);
+  assert.equal(await db.auditRecord.count({ where: { actorId: a.id, action: "REFRESH_REPLAY" } }), 1);
+  await api.post("/api/v1/auth/logout").set("Origin", origin).set("Authorization", auth(doctor.body.accessToken)).expect(204);
+  await read(p.id, doctor.body.accessToken).expect(401);
+  await db.user.update({ where: { id: admin.id }, data: { active: false } });
+  await api.get("/api/v1/audit").set("Authorization", auth(administrator.body.accessToken)).expect(401);
+  console.log("Security integration checks passed: login, role boundaries, IDOR, consent, audit, replay, logout, deactivation.");
+}
+run().catch(error => { console.error(error instanceof Error ? error.message : "Security suite failed"); process.exitCode = 1; }).finally(() => db.$disconnect());

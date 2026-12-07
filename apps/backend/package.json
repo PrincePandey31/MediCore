@@ -14,7 +14,9 @@
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:seed": "tsx prisma/seed.ts",
-    "test:db": "tsx tests/database.integration.ts"
+    "test:db": "tsx tests/database.integration.ts",
+    "db:seed:auth": "tsx prisma/seed-auth.ts",
+    "test:security": "tsx tests/security.integration.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
@@ -23,7 +25,9 @@
     "dotenv": "^16.6.0",
     "zod": "^3.25.0",
     "@prisma/client": "~6.19.0",
-    "ioredis": "^5.4.0"
+    "ioredis": "^5.4.0",
+    "jsonwebtoken": "^9.0.2",
+    "express-rate-limit": "^7.5.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -34,6 +38,7 @@
     "tsx": "^4.20.0",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0",
-    "prisma": "~6.19.0"
+    "prisma": "~6.19.0",
+    "@types/jsonwebtoken": "^9.0.9"
   }
 }

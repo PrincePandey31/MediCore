@@ -1,3 +1,5 @@
+import type { PrismaClient } from "@prisma/client";
+import { securityRoutes } from "./modules/security/routes.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -5,10 +7,10 @@ import type { AppConfig } from "./config/env.js";
 import { requestId } from "./middleware/request-id.js";
 import { notFound, errorHandler } from "./middleware/errors.js";
 
-export function createApp(config: AppConfig, checkReady: () => Promise<boolean> = async () => false) {
+export function createApp(config: AppConfig, checkReady: () => Promise<boolean> = async () => false, prisma?: PrismaClient) {
   const app = express();
   app.disable("x-powered-by");
-  app.use(requestId, helmet(), cors({ origin: config.WEB_ORIGIN }), express.json({ limit: "128kb" }));
+  app.use(requestId, helmet(), cors({ origin: config.WEB_ORIGIN, credentials: true }), express.json({ limit: "128kb" }));
 
   app.get("/health", (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -29,6 +31,10 @@ export function createApp(config: AppConfig, checkReady: () => Promise<boolean> 
   app.get("/api/v1", (_req, res) => {
     res.json({ name: "MediCore API", version: "v1" });
   });
+  if (prisma) {
+    if (!config.JWT_SECRET) throw new Error("JWT_SECRET is required");
+    app.use("/api/v1", securityRoutes(prisma, config));
+  }
   app.use(notFound);
   app.use(errorHandler);
   return app;
