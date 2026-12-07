@@ -4,7 +4,7 @@ MediCore is a hospital operations platform built for an educational assessment. 
 
 ## Current scope
 
-Phase 7 adds laboratory order assignment, synthetic results and simulated invoice processing to the existing registry, security, appointment and encounter modules. Role-based frontend screens, analytics and interoperability are still pending.
+Phase 8 adds a live role-based web portal for the existing hospital APIs. Clinical analytics and interoperability are still pending. The nurse workspace is limited to the provider and department directories until a dedicated nursing API exists.
 
 ## Local development (Windows)
 
@@ -46,7 +46,7 @@ cd services/analytics
 & ./.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8100
 ```
 
-Open http://localhost:3100 and use **Check API**. The API listens on http://127.0.0.1:5100 and analytics on http://127.0.0.1:8100. Analytics developer docs are at `/docs`.
+Open http://localhost:3100 and sign in with a synthetic account created in Phase 3. Use localhost exactly (the configured browser origin). The web portal forwards API requests server-side, using MEDICORE_API_ORIGIN if configured; the old NEXT_PUBLIC_API_URL setting is not needed for this portal. The API listens on http://127.0.0.1:5100 and analytics on http://127.0.0.1:8100. Analytics developer docs are at `/docs`.
 
 ## Verify
 
@@ -71,3 +71,5 @@ See [Phase 5 appointment APIs](docs/assessments/phase-05.md) and [workflow desig
 See [Phase 6 clinical encounter APIs](docs/assessments/phase-06.md) and [encounter design](docs/architecture/clinical-encounters.md). Run the isolated encounter suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase06\test-encounters.ps1`.
 
 See [Phase 7 lab and billing APIs](docs/assessments/phase-07.md) and [lab and billing design](docs/architecture/lab-billing.md). Run the isolated suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase07\test-lab-billing.ps1`.
+
+See [Phase 8 frontend guide](docs/assessments/phase-08.md) and [frontend architecture](docs/architecture/frontend.md). Run `npm run test -w "@medicore/web"` for frontend unit/component tests. Browser tests are documented in the assessment guide.
