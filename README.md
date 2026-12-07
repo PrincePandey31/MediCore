@@ -67,3 +67,5 @@ See [Phase 3 setup and API checks](docs/assessments/phase-03.md) and [clinical s
 See [Phase 4 registry APIs](docs/assessments/phase-04.md) and [registry design](docs/architecture/patient-registry.md). Run the isolated registry suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase04\test-registry.ps1`.
 
 See [Phase 5 appointment APIs](docs/assessments/phase-05.md) and [workflow design](docs/architecture/appointment-workflow.md). Run the isolated appointment suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase05\test-appointments.ps1`.
+
+See [Phase 6 clinical encounter APIs](docs/assessments/phase-06.md) and [encounter design](docs/architecture/clinical-encounters.md). Run the isolated encounter suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase06\test-encounters.ps1`.
