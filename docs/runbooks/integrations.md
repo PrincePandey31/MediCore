@@ -1,0 +1,3 @@
+# Troubleshooting integrations
+
+Start Docker compose development services, check Redis PING, and start API, mock and worker from the project root with npm workspace scripts. The mock listens on 127.0.0.1:8200. Missing tokens: run setup-env.ps1 and restart processes. Never print secrets or paste them in evidence. If a notification remains PENDING, verify worker logs and Redis, then use the same job ID to retry or the admin retry endpoint. Do not delete Redis volumes to recover jobs. If FHIR returns 503 check the local mock health and token configuration. A 404 may indicate missing consent or care assignment; do not bypass authorization. No real delivery occurs.

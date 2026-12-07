@@ -66,6 +66,7 @@ model User {
   staff Staff?
   auditRecords AuditRecord[]
   sessions AuthSession[]
+  notificationJobs NotificationJob[]
 }
 
 model Department {
@@ -130,6 +131,7 @@ model Appointment {
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   encounter Encounter?
+  notificationJobs NotificationJob[]
   @@index([patientId, startsAt])
   @@index([providerId, startsAt])
 }
@@ -273,4 +275,18 @@ model UsedRefreshToken {
   usedAt DateTime @default(now()) @db.Timestamptz(3)
   session AuthSession @relation(fields: [sessionId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   @@index([sessionId])
+}
+
+model NotificationJob {
+  id String @id @db.Uuid
+  appointmentId String @db.Uuid
+  requestedBy String @db.Uuid
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  requester User @relation(fields: [requestedBy], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  channel String
+  status String @default("PENDING")
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  deliveredAt DateTime? @db.Timestamptz(3)
+  acknowledgedAt DateTime? @db.Timestamptz(3)
+  @@index([status, createdAt])
 }

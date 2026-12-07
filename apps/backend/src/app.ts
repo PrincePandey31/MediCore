@@ -1,3 +1,4 @@
+import { integrationRoutes } from "./modules/integrations/routes.js";
 import { analyticsRoutes } from "./modules/analytics/routes.js";
 import { labBillingRoutes } from "./modules/lab-billing/routes.js";
 import { encounterRoutes } from "./modules/encounters/routes.js";
@@ -44,6 +45,7 @@ export function createApp(config: AppConfig, checkReady: () => Promise<boolean> 
     app.use("/api/v1", encounterRoutes(prisma, config));
     app.use("/api/v1", labBillingRoutes(prisma, config));
     app.use("/api/v1", analyticsRoutes(prisma, config));
+    app.use("/api/v1", integrationRoutes(prisma, config));
   }
   app.use(notFound);
   app.use(errorHandler);
