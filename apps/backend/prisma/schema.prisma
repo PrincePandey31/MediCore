@@ -124,6 +124,7 @@ model Appointment {
   providerId String @db.Uuid
   startsAt DateTime @db.Timestamptz(3)
   endsAt DateTime @db.Timestamptz(3)
+  bookingFingerprint String? @db.VarChar(64)
   status AppointmentStatus @default(BOOKED)
   patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
