@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const envSchema = z.object({
+  DATABASE_URL: z.string().url().refine(v => /^postgres(?:ql)?:\/\//.test(v)).optional(),
+  REDIS_URL: z.string().url().refine(v => /^rediss?:\/\//.test(v)).optional(),
   HOST: z.string().min(1).default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65535).default(5100),
   WEB_ORIGIN: z.string().url().refine((value) => {

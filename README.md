@@ -4,21 +4,30 @@ MediCore is a hospital operations platform built for an educational assessment. 
 
 ## Current scope
 
-Phase 1 establishes the Next.js web app, Express API and FastAPI analytics service. Each service can start independently. The web page checks the real API health endpoint; the planned clinical workspaces are not functional yet. No patient records, authentication or database are included in this phase.
+Phase 2 adds PostgreSQL, Redis, the clinical schema and synthetic seed records. The clinical endpoints and authentication are not implemented yet.
 
 ## Local development (Windows)
 
-Prerequisites: Git, Node.js 22.12 or newer, npm, Python 3.11 or newer, VS Code. Docker Desktop is needed starting in Phase 2. Use PowerShell from the repository root.
+Prerequisites: Git, Node.js 22.12 or newer, npm, Python 3.11 or newer, VS Code. Docker Desktop with Linux containers is required. Use PowerShell from the repository root.
 
 ```powershell
 npm install
-if (!(Test-Path apps/backend/.env)) { Copy-Item apps/backend/.env.example apps/backend/.env }
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase02\setup-env.ps1
 if (!(Test-Path apps/frontend/.env.local)) { Copy-Item apps/frontend/.env.local.example apps/frontend/.env.local }
 py -3 -m venv services/analytics/.venv
 & services/analytics/.venv/Scripts/python.exe -m pip install -r services/analytics/requirements.txt
 ```
 
 Do not overwrite an existing environment file; skip either copy command if the destination already exists.
+
+Start the data services and apply the migration before starting the API:
+
+```powershell
+docker compose -p medicore-dev -f deploy/compose.dev.yml up -d --wait
+npm run db:generate -w '@medicore/api'
+npm run db:migrate -w '@medicore/api'
+npm run db:seed -w '@medicore/api'
+```
 
 Start each service in a separate terminal from the repository root:
 
@@ -47,6 +56,6 @@ cd services/analytics
 & ./.venv/Scripts/python.exe -m pytest -q
 ```
 
-The readiness endpoints only report process readiness. Database and Redis checks will be added when those dependencies exist.
+The API readiness endpoint checks PostgreSQL and Redis. Run the isolated database suite from the root using `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase02\test-db.ps1`. See [Phase 2 notes](docs/assessments/phase-02.md) and [clinical ER diagram](docs/architecture/clinical-database.md).
 
 See [architecture](docs/architecture/overview.md), [phase 1 notes](docs/assessments/phase-01.md), and [roadmap](docs/roadmap.md). This is not a clinical product or compliance certification.

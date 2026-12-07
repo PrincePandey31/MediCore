@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  RECEPTIONIST
+  DOCTOR
+  NURSE
+  LAB_TECHNICIAN
+  BILLING_OFFICER
+  ADMIN
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum EncounterStatus {
+  OPEN
+  CLOSED
+}
+
+enum OrderStatus {
+  ORDERED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum ConsentScope {
+  CARE
+  RECORD_EXCHANGE
+}
+
+enum ConsentStatus {
+  GRANTED
+  REVOKED
+}
+
+model User {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  email String @unique
+  passwordHash String?
+  role Role
+  active Boolean @default(true)
+  patient Patient?
+  staff Staff?
+  auditRecords AuditRecord[]
+}
+
+model Department {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  name String @unique
+  staff Staff[]
+}
+
+model Patient {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  userId String? @unique @db.Uuid
+  medicalRecordNumber String @unique
+  givenName String
+  familyName String
+  birthDate DateTime @db.Date
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  appointments Appointment[]
+  waitingListEntries WaitingListEntry[]
+  invoices Invoice[]
+  consents Consent[]
+  auditRecords AuditRecord[]
+}
+
+model Staff {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  userId String @unique @db.Uuid
+  departmentId String @db.Uuid
+  displayName String
+  timezone String @default("Asia/Kolkata")
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  providerSchedules ProviderSchedule[]
+  appointments Appointment[]
+  waitingListEntries WaitingListEntry[]
+  consents Consent[]
+  @@index([departmentId])
+}
+
+model ProviderSchedule {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  providerId String @db.Uuid
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([providerId, startsAt])
+}
+
+model Appointment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  patientId String @db.Uuid
+  providerId String @db.Uuid
+  startsAt DateTime @db.Timestamptz(3)
+  endsAt DateTime @db.Timestamptz(3)
+  status AppointmentStatus @default(BOOKED)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  encounter Encounter?
+  @@index([patientId, startsAt])
+  @@index([providerId, startsAt])
+}
+
+model WaitingListEntry {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  patientId String @db.Uuid
+  providerId String @db.Uuid
+  requestedAt DateTime @db.Timestamptz(3) @default(now())
+  fulfilledAt DateTime? @db.Timestamptz(3)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([providerId, requestedAt])
+}
+
+model Encounter {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  appointmentId String @unique @db.Uuid
+  status EncounterStatus @default(OPEN)
+  openedAt DateTime @db.Timestamptz(3) @default(now())
+  closedAt DateTime? @db.Timestamptz(3)
+  notes String?
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  diagnoses Diagnosis[]
+  medicationOrders MedicationOrder[]
+  labOrders LabOrder[]
+}
+
+model Diagnosis {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  encounterId String @db.Uuid
+  code String
+  description String
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([encounterId])
+}
+
+model MedicationOrder {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  encounterId String @db.Uuid
+  medication String
+  dose String
+  route String
+  frequency String
+  status OrderStatus @default(ORDERED)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([encounterId])
+}
+
+model LabOrder {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  encounterId String @db.Uuid
+  testCode String
+  status OrderStatus @default(ORDERED)
+  encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  labResult LabResult?
+  @@index([encounterId])
+  @@index([status])
+}
+
+model LabResult {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  labOrderId String @unique @db.Uuid
+  value Decimal @db.Decimal(18, 6)
+  unit String
+  referenceLow Decimal? @db.Decimal(18, 6)
+  referenceHigh Decimal? @db.Decimal(18, 6)
+  recordedAt DateTime @db.Timestamptz(3) @default(now())
+  labOrder LabOrder @relation(fields: [labOrderId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+}
+
+model Invoice {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  patientId String @db.Uuid
+  invoiceNumber String @unique
+  amountMinor Int
+  currency String @default("INR")
+  status InvoiceStatus @default(DRAFT)
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([patientId, status])
+}
+
+model Consent {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  patientId String @db.Uuid
+  providerId String @db.Uuid
+  scope ConsentScope
+  status ConsentStatus @default(GRANTED)
+  changedAt DateTime @db.Timestamptz(3) @default(now())
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  provider Staff @relation(fields: [providerId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@unique([patientId, providerId, scope])
+  @@index([providerId, status])
+}
+
+model AuditRecord {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  actorId String? @db.Uuid
+  patientId String? @db.Uuid
+  action String
+  resourceType String
+  resourceId String?
+  outcome String
+  requestId String
+  occurredAt DateTime @db.Timestamptz(3) @default(now())
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  @@index([patientId, occurredAt])
+  @@index([actorId, occurredAt])
+  @@index([requestId])
+}

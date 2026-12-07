@@ -8,14 +8,22 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:seed": "tsx prisma/seed.ts",
+    "test:db": "tsx tests/database.integration.ts"
   },
   "dependencies": {
     "express": "^5.1.0",
     "cors": "^2.8.5",
     "helmet": "^8.1.0",
     "dotenv": "^16.6.0",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "@prisma/client": "~6.19.0",
+    "ioredis": "^5.4.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -25,6 +33,7 @@
     "supertest": "^7.1.0",
     "tsx": "^4.20.0",
     "typescript": "^5.8.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "prisma": "~6.19.0"
   }
 }

@@ -1,0 +1,5 @@
+# Local database troubleshooting
+
+Use `docker compose -p medicore-dev -f deploy/compose.dev.yml ps` and `docker compose -p medicore-dev -f deploy/compose.dev.yml logs postgres redis` to inspect services. Ports 5442 and 6382 are deliberately different from the other capstone projects. If occupied, change the Compose host port and the corresponding backend `.env` URL together. The isolated test port is 55472; stop a conflicting test process before running it.
+
+Run Prisma commands through the backend workspace, where `.env` and `prisma/schema.prisma` live. If a shell-level DATABASE_URL is set it can override `.env`; check that it targets the intended database without printing credentials. Use `db:migrate` rather than `db push` because the custom SQL constraints are part of the migration. Do not reset databases or remove volumes to fix a failed migration before investigating the error. `docker compose ... stop` preserves data; `down -v` deletes volumes and must not be used on development or production data without explicit intent.

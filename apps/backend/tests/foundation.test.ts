@@ -3,16 +3,18 @@ import request from "supertest";
 import { createApp } from "../src/app.js";
 import { readConfig } from "../src/config/env.js";
 
-const app = createApp(readConfig({}));
+const app = createApp(readConfig({}), async () => true);
 describe("API foundation", () => {
   it("returns a health response and a request ID", async () => {
     const response = await request(app).get("/health").expect(200);
     expect(response.body).toEqual({ status: "healthy", service: "medicore-api" });
     expect(response.headers["x-request-id"]).toMatch(/^[a-f0-9-]{36}$/);
   });
-  it("reports only process readiness at this stage", async () => {
+  it("reports dependency readiness", async () => {
     const response = await request(app).get("/ready").expect(200);
-    expect(response.body.scope).toBe("process-only");
+    expect(response.body.status).toBe("ready");
+    await request(createApp(readConfig({}), async () => false)).get("/ready").expect(503);
+    await request(createApp(readConfig({}), async () => { throw new Error("private details"); })).get("/ready").expect(503);
   });
   it("serves the versioned API entry point", async () => {
     const response = await request(app).get("/api/v1").expect(200);

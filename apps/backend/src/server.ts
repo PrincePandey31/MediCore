@@ -2,8 +2,11 @@ import "dotenv/config";
 import { createApp } from "./app.js";
 import { readConfig } from "./config/env.js";
 
+import { createDependencies } from "./config/dependencies.js";
+
 const config = readConfig();
-const server = createApp(config).listen(config.PORT, config.HOST, () => {
+const dependencies = createDependencies(config);
+const server = createApp(config, dependencies.ready).listen(config.PORT, config.HOST, () => {
   console.log(JSON.stringify({ level: "info", event: "api_started", port: config.PORT, host: config.HOST }));
 });
 server.on("error", (err: NodeJS.ErrnoException) => {
@@ -16,7 +19,10 @@ function shutdown() {
   stopping = true;
   const timeout = setTimeout(() => process.exit(1), 5000);
   timeout.unref();
-  server.close((err) => { clearTimeout(timeout); process.exit(err ? 1 : 0); });
+  server.close(async (err) => {
+    try { await dependencies.close(); clearTimeout(timeout); process.exit(err ? 1 : 0); }
+    catch { process.exit(1); }
+  });
 }
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
