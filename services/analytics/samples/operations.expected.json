@@ -1,0 +1,30 @@
+{
+  "appointments": {
+    "total": 4,
+    "statuses": {
+      "BOOKED": 1,
+      "CHECKED_IN": 0,
+      "IN_PROGRESS": 0,
+      "COMPLETED": 2,
+      "CANCELLED": 0,
+      "NO_SHOW": 1
+    },
+    "scheduled_minutes": 360.0,
+    "reserved_minutes": 90.0,
+    "utilization_percent": 25.0,
+    "wait_samples": 2,
+    "wait_missing": 0,
+    "mean_wait_minutes": 15.0
+  },
+  "laboratory": {
+    "orders": 3,
+    "turnaround_samples": 2,
+    "without_turnaround": 1,
+    "mean_turnaround_minutes": 90.0
+  },
+  "population": {
+    "registered_patients": 5,
+    "new_patients": 2,
+    "served_patients": 2
+  }
+}

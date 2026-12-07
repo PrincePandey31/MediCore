@@ -10,7 +10,7 @@ export const navigation = {
   NURSE: ["Providers", "Departments"],
   LAB_TECHNICIAN: ["Lab queue", "Providers", "Departments"],
   BILLING_OFFICER: ["Invoices", "Providers", "Departments"],
-  ADMIN: ["Departments", "Staff", "Providers", "Audit log"],
+  ADMIN: ["Departments", "Staff", "Providers", "Audit log", "Analytics"],
 } as const satisfies Record<Role, readonly string[]>;
 export function tabs(role: Role): readonly string[] { return navigation[role]; }
 export function canOpen(role: Role, page: string) { return tabs(role).includes(page); }

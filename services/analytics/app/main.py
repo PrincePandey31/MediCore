@@ -1,7 +1,12 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from .operational import router as operational_router
+
 app = FastAPI(title="MediCore Analytics", version="0.1.0")
+
+
+app.include_router(operational_router)
 
 
 class ServiceStatus(BaseModel):
