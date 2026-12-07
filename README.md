@@ -4,7 +4,7 @@ MediCore is a hospital operations platform built for an educational assessment. 
 
 ## Current scope
 
-Phase 5 adds appointment booking, rescheduling, check-in, cancellation, no-show recording and a waiting list to the registry and security modules. Encounter, prescription, lab and billing workflows and role-based frontend screens are still pending.
+Phase 7 adds laboratory order assignment, synthetic results and simulated invoice processing to the existing registry, security, appointment and encounter modules. Role-based frontend screens, analytics and interoperability are still pending.
 
 ## Local development (Windows)
 
@@ -69,3 +69,5 @@ See [Phase 4 registry APIs](docs/assessments/phase-04.md) and [registry design](
 See [Phase 5 appointment APIs](docs/assessments/phase-05.md) and [workflow design](docs/architecture/appointment-workflow.md). Run the isolated appointment suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase05\test-appointments.ps1`.
 
 See [Phase 6 clinical encounter APIs](docs/assessments/phase-06.md) and [encounter design](docs/architecture/clinical-encounters.md). Run the isolated encounter suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase06\test-encounters.ps1`.
+
+See [Phase 7 lab and billing APIs](docs/assessments/phase-07.md) and [lab and billing design](docs/architecture/lab-billing.md). Run the isolated suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase07\test-lab-billing.ps1`.

@@ -100,6 +100,7 @@ model Staff {
   timezone String @default("Asia/Kolkata")
   user User @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignedLabOrders LabOrder[]
   providerSchedules ProviderSchedule[]
   appointments Appointment[]
   waitingListEntries WaitingListEntry[]
@@ -188,11 +189,14 @@ model LabOrder {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   encounterId String @db.Uuid
   testCode String
+  assignedLabStaffId String? @db.Uuid
+  assignedLabStaff Staff? @relation(fields: [assignedLabStaffId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   status OrderStatus @default(ORDERED)
   encounter Encounter @relation(fields: [encounterId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   labResult LabResult?
   @@index([encounterId])
   @@index([status])
+  @@index([assignedLabStaffId, status])
 }
 
 model LabResult {

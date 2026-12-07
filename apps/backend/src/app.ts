@@ -1,3 +1,4 @@
+import { labBillingRoutes } from "./modules/lab-billing/routes.js";
 import { encounterRoutes } from "./modules/encounters/routes.js";
 import { appointmentRoutes } from "./modules/appointments/routes.js";
 import type { PrismaClient } from "@prisma/client";
@@ -40,6 +41,7 @@ export function createApp(config: AppConfig, checkReady: () => Promise<boolean> 
     app.use("/api/v1", registryRoutes(prisma, config));
     app.use("/api/v1", appointmentRoutes(prisma, config));
     app.use("/api/v1", encounterRoutes(prisma, config));
+    app.use("/api/v1", labBillingRoutes(prisma, config));
   }
   app.use(notFound);
   app.use(errorHandler);

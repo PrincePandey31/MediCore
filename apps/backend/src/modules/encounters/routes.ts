@@ -31,7 +31,7 @@ async function authorizedAppointment(tx: Prisma.TransactionClient, actor: Actor,
   }
   return row;
 }
-async function authorizedEncounter(tx: Prisma.TransactionClient, actor: Actor, encounterId: string) {
+export async function authorizedEncounter(tx: Prisma.TransactionClient, actor: Actor, encounterId: string) {
   const scope = actor.role === "PATIENT" ? { appointment: { patient: { userId: actor.id } } } : { appointment: { provider: { userId: actor.id } } };
   const initial = await tx.encounter.findFirst({ where: { id: encounterId, ...scope }, select: { appointmentId: true } });
   if (!initial) throw hidden();
@@ -41,7 +41,7 @@ async function authorizedEncounter(tx: Prisma.TransactionClient, actor: Actor, e
   if (!encounter) throw hidden();
   return { encounter, appointment };
 }
-function requireOpen(context: Awaited<ReturnType<typeof authorizedEncounter>>) {
+export function requireOpen(context: Awaited<ReturnType<typeof authorizedEncounter>>) {
   if (!canCloseEncounter(context.appointment.status, context.encounter.status)) throw conflict("Encounter is not open for clinical changes");
 }
 function paged<T>(items: T[], q: { page: number; limit: number }) {
