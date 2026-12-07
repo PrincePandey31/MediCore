@@ -4,7 +4,7 @@ MediCore is a hospital operations platform built for an educational assessment. 
 
 ## Current scope
 
-Phase 8 adds a live role-based web portal for the existing hospital APIs. Clinical analytics and interoperability are still pending. The nurse workspace is limited to the provider and department directories until a dedicated nursing API exists.
+Phase 8 adds a live role-based web portal for the existing hospital APIs. Phase 9 adds offline synthetic clinical data processing. Live analytics endpoints and interoperability are still pending. The nurse workspace is limited to the provider and department directories until a dedicated nursing API exists.
 
 ## Local development (Windows)
 
@@ -73,3 +73,5 @@ See [Phase 6 clinical encounter APIs](docs/assessments/phase-06.md) and [encount
 See [Phase 7 lab and billing APIs](docs/assessments/phase-07.md) and [lab and billing design](docs/architecture/lab-billing.md). Run the isolated suite with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase07\test-lab-billing.ps1`.
 
 See [Phase 8 frontend guide](docs/assessments/phase-08.md) and [frontend architecture](docs/architecture/frontend.md). Run `npm run test -w "@medicore/web"` for frontend unit/component tests. Browser tests are documented in the assessment guide.
+
+See [Phase 9 clinical processing guide](docs/assessments/phase-09.md) and [processing architecture](docs/architecture/clinical-processing.md). From the root run `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\phase09\test-processing.ps1` for offline Python tests, sample reports and a synthetic benchmark. No database or server is needed for this check.

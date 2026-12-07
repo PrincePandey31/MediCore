@@ -1,0 +1,53 @@
+{
+  "dataset": "labs",
+  "input_rows": 6,
+  "accepted_rows": 2,
+  "rejected_rows": 4,
+  "metrics": {
+    "test_counts": {
+      "DEMO-A": 1,
+      "DEMO-B": 1
+    },
+    "turnaround_samples": 2,
+    "mean_turnaround_minutes": 90.0,
+    "missing_reference_pairs": 1
+  },
+  "rejections": [
+    {
+      "row": 3,
+      "issues": [
+        {
+          "field": "row",
+          "code": "duplicate_id"
+        }
+      ]
+    },
+    {
+      "row": 4,
+      "issues": [
+        {
+          "field": "row",
+          "code": "unit_mismatch"
+        }
+      ]
+    },
+    {
+      "row": 5,
+      "issues": [
+        {
+          "field": "value",
+          "code": "decimal_format"
+        }
+      ]
+    },
+    {
+      "row": 6,
+      "issues": [
+        {
+          "field": "row",
+          "code": "reference_order"
+        }
+      ]
+    }
+  ]
+}
