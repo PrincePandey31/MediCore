@@ -4,7 +4,10 @@ import { hashPassword } from "../src/modules/security/password.js";
 
 const url = process.env.DATABASE_URL;
 const password = process.env.MEDICORE_DEMO_PASSWORD;
-if (!url || new URL(url).hostname !== "127.0.0.1" || new URL(url).pathname !== "/medicore_dev" || process.env.NODE_ENV === "production") throw new Error("Demo accounts are restricted to the local development database");
+const target = url ? new URL(url) : undefined;
+const localDev = target?.hostname === "127.0.0.1" && target.pathname === "/medicore_dev" && process.env.NODE_ENV !== "production";
+const localContainer = target?.hostname === "postgres" && target.pathname === "/medicore_container" && process.env.MEDICORE_LOCAL_CONTAINER_DEMO === "1" && /^http:\/\/localhost:\d+$/.test(process.env.WEB_ORIGIN ?? "");
+if (!localDev && !localContainer) throw new Error("Demo accounts are restricted to explicitly enabled local synthetic databases");
 if (!password || password.length < 12 || password.length > 128) throw new Error("Set a local demo password of 12-128 characters");
 const db = new PrismaClient();
 const accounts: { email: string; role: Role; name: string }[] = [

@@ -1,0 +1,6 @@
+# Replace the initial maintainer with a real eligible reviewer/team when available.
+/apps/backend/prisma/ @PrincePandey31
+/apps/backend/src/modules/security/ @PrincePandey31
+/apps/backend/src/modules/integrations/ @PrincePandey31
+/deploy/ @PrincePandey31
+/.github/ @PrincePandey31

@@ -8,6 +8,9 @@ const envSchema = z.object({
     const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && url.origin === value;
   }).default("http://127.0.0.1:8100"),
   ANALYTICS_SERVICE_TOKEN: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  FHIR_ORIGIN: z.string().url().refine(value => {
+    const url = new URL(value); return ["http:", "https:"].includes(url.protocol) && url.origin === value;
+  }).default("http://127.0.0.1:8200"),
   FHIR_MOCK_TOKEN: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   NOTIFICATION_WEBHOOK_SECRET: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
