@@ -28,7 +28,7 @@ export function integrationRoutes(db: PrismaClient, config: AppConfig) {
       }
       const payload = await bundle(tx, id);
       try {
-        const response = await fetch("http://127.0.0.1:8200/fhir", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.FHIR_MOCK_TOKEN}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(2000), redirect: "error" });
+        const response = await fetch(`${config.FHIR_ORIGIN}/fhir`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.FHIR_MOCK_TOKEN}` }, body: JSON.stringify(payload), signal: AbortSignal.timeout(2000), redirect: "error" });
         if (!response.ok) throw unavailable();
         await response.body?.cancel();
       } catch { throw unavailable(); }

@@ -1,0 +1,98 @@
+name: MediCore CI
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run db:validate -w @medicore/api
+        env:
+          DATABASE_URL: postgresql://build:build@localhost:5432/build
+      - run: npm run db:generate -w @medicore/api
+      - run: npm run test -w @medicore/api -- --testTimeout=30000
+      - run: npm run test -w @medicore/web
+      - run: npm run typecheck
+      - run: npm run build
+      - run: python -m pip install -r services/analytics/requirements.txt
+      - run: python -m pytest -q
+        working-directory: services/analytics
+      - run: bash scripts/phase13/ci-db.sh
+  dependency-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: python -m pip install pip-audit
+      - run: pip-audit -r services/analytics/requirements.txt
+  staging-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate ephemeral staging secrets
+        run: |
+          umask 077
+          for key in POSTGRES_PASSWORD JWT_SECRET ANALYTICS_SERVICE_TOKEN FHIR_MOCK_TOKEN NOTIFICATION_WEBHOOK_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo "::add-mask::$value"
+            printf '%s=%s\n' "$key" "$value" >> "$RUNNER_TEMP/medicore.env"
+          done
+          echo "MEDICORE_ENV_FILE=$RUNNER_TEMP/medicore.env" >> "$GITHUB_ENV"
+          echo "MEDICORE_IMAGE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "MEDICORE_COMPOSE_PROJECT=medicore-ci-stage" >> "$GITHUB_ENV"
+      - name: Build images and deploy temporary staging stack
+        run: |
+          c=(docker compose -p "$MEDICORE_COMPOSE_PROJECT" --env-file "$MEDICORE_ENV_FILE" -f deploy/compose.container.yml)
+          "${c[@]}" config --quiet
+          "${c[@]}" build api web analytics
+          "${c[@]}" up -d --no-build --wait --wait-timeout 240
+      - run: bash scripts/phase13/ci-smoke.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Browser role and session tests on disposable staging
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          export MEDICORE_DEMO_PASSWORD="$password"
+          c=(docker compose -p "$MEDICORE_COMPOSE_PROJECT" --env-file "$MEDICORE_ENV_FILE" -f deploy/compose.container.yml)
+          "${c[@]}" exec -T -e MEDICORE_LOCAL_CONTAINER_DEMO=1 -e MEDICORE_DEMO_PASSWORD api npm run db:seed:auth
+          export MEDICORE_E2E_PASSWORD="$password"
+          export MEDICORE_E2E_BASE_URL=http://localhost:8180
+          npm run test:e2e -w @medicore/web
+      - name: Clean temporary staging stack
+        if: always()
+        run: |
+          if [[ -n "${MEDICORE_ENV_FILE:-}" && -f "$MEDICORE_ENV_FILE" ]]; then
+            docker compose -p "$MEDICORE_COMPOSE_PROJECT" --env-file "$MEDICORE_ENV_FILE" -f deploy/compose.container.yml down -v
+            rm -f "$MEDICORE_ENV_FILE"
+          fi

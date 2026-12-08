@@ -24,4 +24,6 @@ app.post("/fhir",(req,res)=>{
   res.json({sandbox:true,stored:keys.length});
 });
 app.get("/fhir/:type/:id",(req,res)=>{const item=store.get(`${req.params.type}/${req.params.id}`);if(!item){res.sendStatus(404);return;}res.json(item);});
-app.listen(8200,"127.0.0.1",()=>console.log("FHIR sandbox listening on loopback port 8200"));
+const host = process.env.FHIR_HOST ?? "127.0.0.1";
+const server = app.listen(8200, host, () => console.log("FHIR sandbox listening on port 8200"));
+for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => server.close());

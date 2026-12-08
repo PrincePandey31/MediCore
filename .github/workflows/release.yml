@@ -1,0 +1,38 @@
+name: Approved MediCore release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: medicore-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: [self-hosted, linux, medicore-release]
+    environment: production
+    timeout-minutes: 45
+    env:
+      MEDICORE_ENV_FILE: ${{ vars.MEDICORE_ENV_FILE }}
+      MEDICORE_COMPOSE_PROJECT: medicore-release
+      MEDICORE_IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release host configuration
+        run: |
+          test -n "$MEDICORE_ENV_FILE"
+          test -f "$MEDICORE_ENV_FILE"
+          [[ "$MEDICORE_ENV_FILE" = /* && "$MEDICORE_ENV_FILE" != "$GITHUB_WORKSPACE/"* ]]
+          # Phase 15 must configure TLS and backup/restore before this runner is enabled.
+          test -f /etc/medicore/release-enabled
+      - name: Build and deploy approved commit
+        run: |
+          c=(docker compose -p "$MEDICORE_COMPOSE_PROJECT" --env-file "$MEDICORE_ENV_FILE" -f deploy/compose.container.yml)
+          "${c[@]}" config --quiet
+          "${c[@]}" build api web analytics
+          "${c[@]}" up -d --no-build --wait --wait-timeout 240
+      - run: bash scripts/phase13/ci-smoke.sh

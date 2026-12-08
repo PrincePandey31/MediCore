@@ -2,6 +2,15 @@ import { z } from "zod";
 import { id, instant, pageFields } from "../registry/validation.js";
 
 export function validDuration(start: Date, end: Date) {
+  if (!(start instanceof Date) || !(end instanceof Date)) {
+    return false;
+  }
+
+  if (!Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime())) {
+    return false;
+  }
+
   const minutes = (end.getTime() - start.getTime()) / 60000;
   return minutes >= 5 && minutes <= 120;
 }
@@ -18,3 +27,4 @@ export function transitionAllowed(current: string, target: string, role: string)
   if (target === "CANCELLED") return current === "BOOKED";
   return role === "RECEPTIONIST" && current === "BOOKED" && ["CHECKED_IN", "NO_SHOW"].includes(target);
 }
+
