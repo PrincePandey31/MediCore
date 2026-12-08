@@ -1,0 +1,1149 @@
+{
+  "info": {
+    "name": "MediCore API — synthetic sandbox",
+    "description": "Select the local environment. Enter demo password and IDs locally. Login as the appropriate role before each request. Never export credentials or populated tokens. No private webhook request is included. Run requests individually, not as an unattended collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Access: Anonymous; configured Origin header. Sets HttpOnly SameSite=Strict refresh cookie; use the returned accessToken as Bearer. Cookie Secure in production.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"accessToken\", pm.response.json().accessToken);",
+                  "} else { pm.environment.unset(\"accessToken\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotate refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "Access: Refresh cookie; configured Origin header. Browser or Postman cookie jar supplies medicore_refresh; no body required.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.environment.set(\"accessToken\", pm.response.json().accessToken);",
+                  "} else { pm.environment.unset(\"accessToken\"); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Access: Authenticated; configured Origin header. "
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.unset(\"accessToken\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Access: Authenticated. "
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Consent and records",
+      "item": [
+        {
+          "name": "Read clinical record",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/patients/{{patientId}}/record",
+            "description": "Access: Own patient or assigned doctor with active care and CARE consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "Grant or revoke consent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/patients/{{patientId}}/consent",
+            "description": "Access: Patient owning record. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"providerId\": \"{{providerId}}\",\n  \"scope\": \"CARE\",\n  \"status\": \"GRANTED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "List audit metadata",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/audit?page=1&limit=25",
+            "description": "Access: ADMIN. "
+          },
+          "response": []
+        },
+        {
+          "name": "Operational analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/analytics/operations?from={{from}}&to={{to}}",
+            "description": "Access: ADMIN. UTC dates, end exclusive, range 1–31 days. Aggregate metrics only."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Registry",
+      "item": [
+        {
+          "name": "Register patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/patients",
+            "description": "Access: RECEPTIONIST. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registrationId\": \"{{registrationId}}\",\n  \"givenName\": \"Synthetic\",\n  \"familyName\": \"Patient\",\n  \"birthDate\": \"2000-01-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Search patients",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/patients?page=1&limit=25",
+            "description": "Access: RECEPTIONIST. "
+          },
+          "response": []
+        },
+        {
+          "name": "Read profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/patients/{{patientId}}",
+            "description": "Access: RECEPTIONIST or own PATIENT. "
+          },
+          "response": []
+        },
+        {
+          "name": "Update patient names",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/patients/{{patientId}}",
+            "description": "Access: RECEPTIONIST or own PATIENT. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"givenName\": \"Synthetic\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List departments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/departments?page=1&limit=25",
+            "description": "Access: Authenticated. "
+          },
+          "response": []
+        },
+        {
+          "name": "Create department",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/departments",
+            "description": "Access: ADMIN. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo department\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List staff",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/staff?page=1&limit=25",
+            "description": "Access: ADMIN. "
+          },
+          "response": []
+        },
+        {
+          "name": "Create staff account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/staff",
+            "description": "Access: ADMIN. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"account\": {\n    \"email\": \"staff-demo@medicore.example\",\n    \"password\": \"{{password}}\"\n  },\n  \"displayName\": \"Demo staff\",\n  \"departmentId\": \"{{departmentId}}\",\n  \"role\": \"RECEPTIONIST\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/providers?page=1&limit=25",
+            "description": "Access: Authenticated. "
+          },
+          "response": []
+        },
+        {
+          "name": "Update department",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/departments/{{departmentId}}",
+            "description": "Access: ADMIN. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo department\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update staff profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/staff/{{staffId}}",
+            "description": "Access: ADMIN. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"displayName\": \"Demo staff\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List provider availability",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/providers/{{providerId}}/schedules?page=1&limit=25&from=2030-01-01T09:00:00Z&to=2030-01-01T09:30:00Z",
+            "description": "Access: Authenticated. Explicit offset; range at most 31 days."
+          },
+          "response": []
+        },
+        {
+          "name": "Create availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/providers/{{providerId}}/schedules",
+            "description": "Access: ADMIN or doctor owning schedule. Future interval, at most 24 hours, no overlap.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"startsAt\": \"{{startsAt}}\",\n  \"endsAt\": \"{{endsAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "Book appointment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments",
+            "description": "Access: RECEPTIONIST or own PATIENT. Future interval 5–120 minutes inside provider availability. Reuse bookingId only for identical retry.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookingId\": \"{{bookingId}}\",\n  \"patientId\": \"{{patientId}}\",\n  \"providerId\": \"{{providerId}}\",\n  \"startsAt\": \"{{startsAt}}\",\n  \"endsAt\": \"{{endsAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/appointments?page=1&limit=25",
+            "description": "Access: RECEPTIONIST, own PATIENT, assigned DOCTOR. "
+          },
+          "response": []
+        },
+        {
+          "name": "Read appointment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}",
+            "description": "Access: RECEPTIONIST, own PATIENT, assigned DOCTOR. "
+          },
+          "response": []
+        },
+        {
+          "name": "Reschedule appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/reschedule",
+            "description": "Access: RECEPTIONIST or own PATIENT. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedStartsAt\": \"2030-01-01T09:00:00Z\",\n  \"expectedEndsAt\": \"2030-01-01T09:30:00Z\",\n  \"startsAt\": \"{{startsAt}}\",\n  \"endsAt\": \"{{endsAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change appointment status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/status",
+            "description": "Access: RECEPTIONIST or own PATIENT, transition policy applies. Patient may cancel; receptionist checks in or records no-show within allowed timing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CHECKED_IN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Join waiting list",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/waiting-list",
+            "description": "Access: RECEPTIONIST or own PATIENT. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entryId\": \"{{entryId}}\",\n  \"patientId\": \"{{patientId}}\",\n  \"providerId\": \"{{providerId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List open waiting entries",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/waiting-list?page=1&limit=25",
+            "description": "Access: RECEPTIONIST, own PATIENT, assigned DOCTOR. "
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Encounters",
+      "item": [
+        {
+          "name": "Start encounter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/encounter",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read encounter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}",
+            "description": "Access: Own patient or Assigned doctor with active appointment and CARE consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "Update notes",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/notes",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. Open encounter and current expectedVersion required.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Synthetic example\",\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record synthetic diagnosis",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/diagnoses",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"diagnosisId\": \"{{diagnosisId}}\",\n  \"code\": \"DEMO-01\",\n  \"description\": \"Synthetic example\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List diagnoses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/diagnoses?page=1&limit=25",
+            "description": "Access: Own patient or Assigned doctor with active appointment and CARE consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "Create synthetic medication order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/medications",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"medication\": \"DEMO-MED\",\n  \"dose\": \"Synthetic dose\",\n  \"route\": \"Synthetic route\",\n  \"frequency\": \"Synthetic frequency\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List medication orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/medications?page=1&limit=25",
+            "description": "Access: Own patient or Assigned doctor with active appointment and CARE consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "Change medication status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/medications/{{orderId}}/status",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedStatus\": \"ORDERED\",\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Close encounter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/close",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Laboratory",
+      "item": [
+        {
+          "name": "Request synthetic laboratory test",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/lab-orders",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\",\n  \"testCode\": \"DEMO-A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List orders and completed results",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/lab-orders?page=1&limit=25",
+            "description": "Access: Own patient or Assigned doctor with active appointment and CARE consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "List laboratory queue",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/lab/queue?page=1&limit=25",
+            "description": "Access: LAB_TECHNICIAN; valid consent. "
+          },
+          "response": []
+        },
+        {
+          "name": "Claim lab order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/lab-orders/{{orderId}}/claim",
+            "description": "Access: LAB_TECHNICIAN; valid consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Submit synthetic result",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/lab-orders/{{orderId}}/result",
+            "description": "Access: Assigned LAB_TECHNICIAN; valid consent. DEMO-A uses arb.u.; DEMO-B uses count. Optional bounds must be paired and ordered. Decimal strings, no clinical interpretation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resultId\": \"{{resultId}}\",\n  \"testCode\": \"DEMO-A\",\n  \"value\": \"12.345678\",\n  \"unit\": \"arb.u.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancel unclaimed lab order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/encounters/{{encounterId}}/lab-orders/{{orderId}}/cancel",
+            "description": "Access: Assigned doctor with active appointment and CARE consent. ",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Billing",
+      "item": [
+        {
+          "name": "Create invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/invoices",
+            "description": "Access: BILLING_OFFICER. INR minor units (paise), simulated billing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoiceId\": \"{{invoiceId}}\",\n  \"patientId\": \"{{patientId}}\",\n  \"amountMinor\": 150000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List invoices",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/invoices?page=1&limit=25",
+            "description": "Access: BILLING_OFFICER or own PATIENT (non-draft). "
+          },
+          "response": []
+        },
+        {
+          "name": "Read invoice",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/invoices/{{invoiceId}}",
+            "description": "Access: BILLING_OFFICER or own PATIENT (non-draft). "
+          },
+          "response": []
+        },
+        {
+          "name": "Change invoice status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/invoices/{{invoiceId}}/status",
+            "description": "Access: BILLING_OFFICER. DRAFT → ISSUED or VOID; ISSUED → PAID or VOID. No real payments.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedStatus\": \"DRAFT\",\n  \"status\": \"ISSUED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Integrations",
+      "item": [
+        {
+          "name": "Exchange synthetic FHIR bundle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/fhir-exchange",
+            "description": "Access: Assigned DOCTOR, active appointment, RECORD_EXCHANGE consent. Local FHIR sandbox; no body required. Not certified FHIR."
+          },
+          "response": []
+        },
+        {
+          "name": "Queue notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/notifications",
+            "description": "Access: RECEPTIONIST or own PATIENT; BOOKED appointment. Simulated email/SMS only; reuse jobId on retry.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobId\": \"{{jobId}}\",\n  \"channel\": \"EMAIL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Read notification receipt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}",
+            "description": "Access: Requester or ADMIN. "
+          },
+          "response": []
+        },
+        {
+          "name": "Retry notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{origin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications/{{notificationId}}/retry",
+            "description": "Access: ADMIN. "
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{healthBaseUrl}}/health",
+            "description": "Access: Anonymous. ",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{healthBaseUrl}}/ready",
+            "description": "Access: Anonymous. ",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "API version",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/",
+            "description": "Access: Anonymous. ",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

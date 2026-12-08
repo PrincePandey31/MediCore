@@ -1,0 +1,3 @@
+# Assessment 14 — Secure hospital deployment
+
+Demonstrate separate synthetic environment, loopback-only gateway, generated secrets, HTTPS access, protected endpoints, a backup and successful isolated restore. Run static probe tests, actual public probe, and prior regression/security checks. Record a short demonstration of login, logout, authorization and failure handling. A quick tunnel is temporary access to a local host, not a permanent cloud VM. If the assessor requires durable cloud hosting, follow the persistent cloud host guide. No claim of healthcare compliance or production readiness is made.
