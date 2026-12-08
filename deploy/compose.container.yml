@@ -1,0 +1,156 @@
+x-api-env: &api-env
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: "5100"
+  WEB_ORIGIN: ${MEDICORE_WEB_ORIGIN:-http://localhost:8180}
+  DATABASE_URL: postgresql://medicore:${POSTGRES_PASSWORD:?Generate container secrets first}@postgres:5432/medicore_container?schema=public
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:?Generate container secrets first}
+  ANALYTICS_ORIGIN: http://analytics:8100
+  ANALYTICS_SERVICE_TOKEN: ${ANALYTICS_SERVICE_TOKEN:?Generate container secrets first}
+  FHIR_ORIGIN: http://fhir:8200
+  FHIR_MOCK_TOKEN: ${FHIR_MOCK_TOKEN:?Generate container secrets first}
+  NOTIFICATION_WEBHOOK_SECRET: ${NOTIFICATION_WEBHOOK_SECRET:?Generate container secrets first}
+
+x-api-image: &api-image
+  image: medicore-api:${MEDICORE_IMAGE_TAG:-local}
+  init: true
+  networks: [private]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: medicore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate container secrets first}
+      POSTGRES_DB: medicore_container
+    networks: [private]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U medicore -d medicore_container"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes', --maxmemory-policy, noeviction]
+    networks: [private]
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    <<: *api-image
+    restart: 'no'
+    environment:
+      DATABASE_URL: postgresql://medicore:${POSTGRES_PASSWORD:?Generate container secrets first}@postgres:5432/medicore_container?schema=public
+    command: [npm, run, db:migrate]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *api-image
+    build: {context: .., dockerfile: deploy/Dockerfile.api}
+    environment: *api-env
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:5100/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+  worker:
+    <<: *api-image
+    command: [node, dist/modules/integrations/worker.js]
+    environment:
+      DATABASE_URL: postgresql://medicore:${POSTGRES_PASSWORD:?Generate container secrets first}@postgres:5432/medicore_container?schema=public
+      REDIS_URL: redis://redis:6379
+      NOTIFICATION_WEBHOOK_SECRET: ${NOTIFICATION_WEBHOOK_SECRET:?Generate container secrets first}
+      NOTIFICATION_API_ORIGIN: http://api:5100
+      WORKER_HEALTH_FILE: /tmp/medicore-worker-heartbeat
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "try{if(Date.now()-require('node:fs').statSync('/tmp/medicore-worker-heartbeat').mtimeMs>30000)process.exit(1)}catch{process.exit(1)}"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+  fhir:
+    <<: *api-image
+    command: [node, dist/modules/integrations/mock.js]
+    environment:
+      FHIR_HOST: 0.0.0.0
+      FHIR_MOCK_TOKEN: ${FHIR_MOCK_TOKEN:?Generate container secrets first}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8200/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+  analytics:
+    image: medicore-analytics:${MEDICORE_IMAGE_TAG:-local}
+    build: {context: .., dockerfile: deploy/Dockerfile.analytics}
+    environment:
+      ANALYTICS_SERVICE_TOKEN: ${ANALYTICS_SERVICE_TOKEN:?Generate container secrets first}
+    init: true
+    networks: [private]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2)"]
+      interval: 10s
+      timeout: 4s
+      retries: 8
+  web:
+    image: medicore-web:${MEDICORE_IMAGE_TAG:-local}
+    build: {context: .., dockerfile: deploy/Dockerfile.web}
+    environment:
+      MEDICORE_API_ORIGIN: http://api:5100
+      MEDICORE_WEB_ORIGIN: ${MEDICORE_WEB_ORIGIN:-http://localhost:8180}
+    init: true
+    networks: [private]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3100/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  gateway:
+    image: nginx:1.28-alpine
+    user: '101:101'
+    entrypoint: [nginx, -g, 'daemon off;']
+    read_only: true
+    tmpfs: [/tmp]
+    volumes: [./nginx/nginx.conf:/etc/nginx/nginx.conf:ro]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    networks: [private, edge]
+    ports: ['127.0.0.1:${MEDICORE_HTTP_PORT:-8180}:8080']
+    depends_on:
+      web: {condition: service_healthy}
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 8
+    restart: unless-stopped
+networks:
+  private: {internal: true}
+  edge: {}
+volumes:
+  postgres_data: {}
+  redis_data: {}

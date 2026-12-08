@@ -1,0 +1,3 @@
+# Phase 14 evidence
+
+Capture actual local output of `node --test scripts/phase14/contract.test.mjs` and `node scripts/phase14/smoke.mjs`. Record the commit SHA, environment (development or container) and date. Capture screenshots of the Swagger operation groups and redacted Postman responses showing representative success, invalid input, unauthenticated access and workflow conflict. Do not include passwords, access tokens, cookies, signing secrets, connection strings or real health information. Store only synthetic-data screenshots and sanitized outputs. This file is a checklist, not proof that tests have passed.
